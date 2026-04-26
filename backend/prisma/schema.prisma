@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  email                String    @unique
+  passwordHash         String
+  role                 String    @default("brother")
+  emailVerified        Boolean   @default(false)
+  profileComplete      Boolean   @default(false)
+  subscriptionStatus   String    @default("none")
+  subscriptionExpiresAt DateTime?
+  isSuspended          Boolean   @default(false)
+  suspensionReason     String?
+  isActive             Boolean   @default(true)
+  lastLoginAt          DateTime?
+  createdAt            DateTime  @default(now())
+
+  profile       Profile?
+  sentInterests Interest[] @relation("SentInterests")
+  receivedInterests Interest[] @relation("ReceivedInterests")
+  subscriptions Subscription[]
+  notifications Notification[]
+  brotherConvos Conversation[] @relation("BrotherConvos")
+  sisterConvos  Conversation[] @relation("SisterConvos")
+  sentMessages  Message[]      @relation("SentMessages")
+}
+
+model Profile {
+  id                  String    @id @default(uuid())
+  userId              String    @unique
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName         String
+  gender              String
+  age                 Int
+  nationality         String?
+  tribe               String?
+  city                String?
+  country             String    @default("Nigeria")
+  sect                String?
+  salahFrequency      String?
+  hijabStatus         String?
+  beardStatus         String?
+  maritalStatus       String    @default("never_married")
+  numberOfChildren    Int       @default(0)
+  openToPolygamy      Boolean   @default(false)
+  openToRelocation    Boolean   @default(false)
+  educationLevel      String?
+  occupation          String?
+  aboutMe             String?
+  whatISeek           String?
+  waliName            String?
+  waliRelationship    String?
+  waliPhone           String?
+  waliEmail           String?
+  photoUrl            String?
+  approvalStatus      String    @default("pending")
+  isApproved          Boolean   @default(false)
+  rejectionReason     String?
+  approvedAt          DateTime?
+  updatedAt           DateTime  @updatedAt
+}
+
+model Interest {
+  id          String    @id @default(uuid())
+  senderId    String
+  sender      User      @relation("SentInterests", fields: [senderId], references: [id])
+  receiverId  String
+  receiver    User      @relation("ReceivedInterests", fields: [receiverId], references: [id])
+  status      String    @default("pending")
+  message     String?
+  sentAt      DateTime  @default(now())
+  respondedAt DateTime?
+}
+
+model Subscription {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  planName       String
+  amount         Float
+  paystackRef    String?
+  status         String   @default("active")
+  interestsLimit Int      @default(10)
+  interestsUsed  Int      @default(0)
+  canMessage     Boolean  @default(false)
+  startsAt       DateTime @default(now())
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id            String    @id @default(uuid())
+  interestId    String    @unique
+  brotherId     String
+  sisterId      String
+  isArchived    Boolean   @default(false)
+  isBlocked     Boolean   @default(false)
+  lastMessageAt DateTime?
+  createdAt     DateTime  @default(now())
+  messages      Message[]
+  brother       User      @relation("BrotherConvos", fields: [brotherId], references: [id])
+  sister        User      @relation("SisterConvos",  fields: [sisterId],  references: [id])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  senderId       String
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id])
+  content        String
+  isRead         Boolean      @default(false)
+  sentAt         DateTime     @default(now())
+}
